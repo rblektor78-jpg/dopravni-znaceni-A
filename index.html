@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dopravní značení dle vyhlášky č. 294/2015 Sb./ RB78</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome ikony -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            rbblue: '#064782',
+            rblight: '#E3F2FC',
+            rbgreen: '#159447',
+            rbred: '#E7192D',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Tiskové styly pro tisk/export aktuální kapitoly */
+    @media print {
+      #sidebar, #mobile-header, #top-toolbar, #lightbox, #search-results-banner {
+        display: none !important;
+      }
+      #main-content {
+        margin-left: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+      }
+      .chapter-section {
+        display: none !important;
+      }
+      .chapter-section.active {
+        display: block !important;
+      }
+      .print-break-inside {
+        break-inside: avoid;
+      }
+    }
+    /* Vlastní scrollbar pro sidebar */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.4);
+    }
+    /* Zvýraznění vyhledaného textu */
+    mark.search-hl {
+      background-color: #fde047;
+      color: #0f172a;
+      padding: 0 2px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+    /* Přechod karet */
+    .chapter-section {
+      display: none;
+      animation: fadeIn 0.25s ease-out;
+    }
+    .chapter-section.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased overflow-x-hidden">
+
+  <!-- Mobilní hlavička -->
+  <header id="mobile-header" class="lg:hidden sticky top-0 z-40 bg-rbblue text-white px-4 py-3 flex items-center justify-between shadow-md">
+    <div class="flex items-center gap-3">
+      <button id="mobile-menu-btn" class="p-2 rounded-lg hover:bg-white/10 transition" aria-label="Otevřít menu">
+        <i class="fa-solid fa-bars text-xl"></i>
+      </button>
+      <div>
+        <div class="font-bold text-sm leading-tight">Dopravní značení</div>
+        <div class="text-[11px] text-rblight/80">RB78</div>
+      </div>
+    </div>
+    <button onclick="window.print()" class="p-2 rounded-lg hover:bg-white/10 transition" title="Tisk / Export kapitoly">
+      <i class="fa-solid fa-print"></i>
+    </button>
+  </header>
+
+  <!-- Overlay pro mobilní menu -->
+  <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900/50 z-40 hidden lg:hidden backdrop-blur-xs"></div>
+
+  <!-- Levé postranní menu (Sidebar) -->
+  <aside id="sidebar" class="fixed top-0 left-0 z-50 h-screen w-80 bg-rbblue text-white flex flex-col shadow-xl transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
+    <!-- Hlavička sidebaru -->
+    <div class="p-5 border-b border-white/15 shrink-0">
+      <div class="flex items-center justify-between mb-2">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold tracking-wider uppercase text-rblight">
+          <i class="fa-solid fa-scale-balanced"></i> Vyhl. č. 294/2015 Sb.
+        </span>
+        <button id="close-sidebar-btn" class="lg:hidden p-1.5 rounded-lg hover:bg-white/10">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <h1 class="text-xl font-extrabold tracking-tight leading-snug">Dopravní značení</h1>
+      <p class="text-xs text-rblight/80 mt-1">RB78<br>Ing. Radek Bednář</p>
+    </div>
+
+    <!-- Vyhledávání -->
+    <div class="p-4 border-b border-white/15 shrink-0">
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+        <input
+          type="text"
+          id="search-input"
+          placeholder="Hledat kód, značku nebo text..."
+          class="w-full pl-9 pr-8 py-2.5 rounded-xl bg-white text-slate-800 placeholder-slate-400 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-300 shadow-inner"
+        >
+        <button id="clear-search-btn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rbred p-1" title="Vymazat hledání">
+          <i class="fa-solid fa-circle-xmark"></i>
+        </button>
+      </div>
+      <div id="search-stats" class="text-[11px] text-rblight/80 mt-1.5 hidden"></div>
+    </div>
+
+    <!-- Navigace kapitolami -->
+    <nav id="chapter-nav" class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-1">
+      <!-- Položky menu se generují / jsou definovány zde -->
+      <button data-target="ch-1" class="nav-btn active w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-3 transition">
+        <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center text-xs font-bold shrink-0">1</span>
+        <span class="truncate">Úvod a rozdělení (§ 1–3)</span>
+      </button>
+      <button data-target="ch-2" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-3 transition">
+        <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center text-xs font-bold shrink-0">2</span>
+        <span class="truncate">Výstražné značky (A)</span>
+      </button>
+      <button data-target="ch-3" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-3 transition">
+        <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center text-xs font-bold shrink-0">3</span>
+        <span class="truncate">Značky upravující přednost (P)</span>
+      </button>
+      <button data-target="ch-4" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-3 transition">
+        <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center text-xs font-bold shrink-0">4</span>
+        <span class="truncate">Zákazové značky (B)</span>
+      </button>
+      <button data-target="ch-5" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-3 transition">
+        <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center text-xs font-bold shrink-0">5</span>
+        <span class="truncate">Příkazové značky (C)</span>
+      </button>
+      <button data-target="ch-6" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-3 transition">
+        <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center text-xs font-bold shrink-0">6</span>
+        <span class="truncate">Informativní značky (IZ, IP, IS, IJ)</span>
+      </button>
+      <button data-target="ch-7" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-3 transition">
+        <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center text-xs font-bold shrink-0">7</span>
+        <span class="truncate">Dodatkové tabulky (E) a symboly</span>
+      </button>
+      <button data-target="ch-8" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-3 transition">
+        <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center text-xs font-bold shrink-0">8</span>
+        <span class="truncate">Vodorovné značení (V)</span>
+      </button>
+      <button data-target="ch-9" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-3 transition">
+        <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center text-xs font-bold shrink-0">9</span>
+        <span class="truncate">Světelné signály (S)</span>
+      </button>
+      <button data-target="ch-10" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-3 transition">
+        <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center text-xs font-bold shrink-0">10</span>
+        <span class="truncate">Akustické signály</span>
+      </button>
+      <button data-target="ch-11" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-3 transition">
+        <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center text-xs font-bold shrink-0">11</span>
+        <span class="truncate">Dopravní zařízení (Z), ZPI, oděvy</span>
+      </button>
+      <button data-target="ch-12" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-3 transition">
+        <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center text-xs font-bold shrink-0">12</span>
+        <span class="truncate">Speciální označení vozidel (O)</span>
+      </button>
+      <button data-target="ch-13" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-3 transition">
+        <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center text-xs font-bold shrink-0">13</span>
+        <span class="truncate">Pokyny policisty při řízení</span>
+      </button>
+    </nav>
+
+    <!-- Patička sidebaru -->
+    <div class="p-4 border-t border-white/15 text-[11px] text-rblight/75 flex items-center justify-between shrink-0">
+      <span>Aktuální znění legislativy</span>
+      <span class="font-bold text-white">RB78</span>
+    </div>
+  </aside>
+
+  <!-- Hlavní obsahová část -->
+  <main id="main-content" class="lg:ml-80 min-h-screen flex flex-col">
+    <!-- Horní nástrojová lišta -->
+    <div id="top-toolbar" class="hidden lg:flex sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200 px-8 py-3.5 items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span id="current-chapter-badge" class="px-3 py-1 rounded-full bg-rblight text-rbblue text-xs font-bold">
+          Kapitola 1 / 13
+        </span>
+        <span id="current-chapter-title-bar" class="text-sm font-semibold text-slate-600">
+          Úvod a rozdělení (§ 1–3)
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="prev-chapter-btn" class="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-40 disabled:cursor-not-allowed">
+          <i class="fa-solid fa-chevron-left"></i> Předchozí
+        </button>
+        <button id="next-chapter-btn" class="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-40 disabled:cursor-not-allowed">
+          Další <i class="fa-solid fa-chevron-right"></i>
+        </button>
+        <button onclick="window.print()" class="ml-2 px-4 py-1.5 rounded-lg bg-rbblue hover:bg-rbblue/90 text-white text-xs font-semibold flex items-center gap-2 shadow-xs transition">
+          <i class="fa-solid fa-print"></i> Tisk / Export kapitoly
+        </button>
+      </div>
+    </div>
+
+    <!-- Banner při aktivním vyhledávání -->
+    <div id="search-results-banner" class="hidden mx-4 sm:mx-8 mt-6 p-4 rounded-2xl bg-rblight border border-sky-200 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-rbblue text-white flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </div>
+        <div>
+          <p class="text-sm font-bold text-rbblue">Výsledky vyhledávání pro: <span id="search-query-label" class="underline"></span></p>
+          <p class="text-xs text-slate-600">Zobrazují se všechny kapitoly, které odpovídají hledanému výrazu.</p>
+        </div>
+      </div>
+      <button id="reset-search-banner-btn" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shrink-0">
+        Zrušit filtr
+      </button>
+    </div>
+
+    <!-- Kontejner pro kapitoly -->
+    <div class="p-4 sm:p-8 max-w-6xl w-full mx-auto flex-1 space-y-8">
+
+      <!-- KAPITOLA 1: Úvod a rozdělení -->
+      <section id="ch-1" class="chapter-section active" data-title="Úvod a rozdělení (§ 1–3)">
+        <div class="bg-rbblue text-white rounded-3xl p-6 sm:p-10 shadow-lg mb-6 relative overflow-hidden">
+          <div class="absolute right-0 top-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/3 pointer-events-none"></div>
+          <div class="relative z-10">
+            <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-xs font-bold tracking-wide uppercase mb-4">
+              Vyhláška č. 294/2015 Sb. • Aktuální znění
+            </span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3">
+              Dopravní značky a dopravní značení
+            </h2>
+            <p class="text-rblight/90 text-base sm:text-lg max-w-3xl leading-relaxed">
+              Základní rozdělení dopravního značení: <strong>svislé</strong>, <strong>vodorovné</strong>, <strong>světelné</strong> a <strong>akustické</strong>. Jejich tvar, barva a akustika jsou nezaměnitelné.
+            </p>
+            <div class="mt-6 flex flex-wrap gap-3 text-xs font-semibold">
+              <span class="px-3 py-1.5 rounded-lg bg-white/10"><i class="fa-solid fa-signs-post mr-1.5"></i>Svislé značky</span>
+              <span class="px-3 py-1.5 rounded-lg bg-white/10"><i class="fa-solid fa-road mr-1.5"></i>Vodorovné značky</span>
+              <span class="px-3 py-1.5 rounded-lg bg-white/10"><i class="fa-solid fa-traffic-light mr-1.5"></i>Světelné signály</span>
+              <span class="px-3 py-1.5 rounded-lg bg-white/10"><i class="fa-solid fa-volume-high mr-1.5"></i>Akustické signály</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- § 1 -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs print-break-inside">
+            <div class="flex items-center gap-3 mb-4">
+              <span class="px-3 py-1 rounded-lg bg-rblight text-rbblue font-extrabold text-sm">§ 1</span>
+              <h3 class="text-lg font-bold text-slate-900">Provedení svislých dopravních značek</h3>
+            </div>
+            <ul class="space-y-3 text-sm text-slate-700 leading-relaxed">
+              <li class="flex gap-2.5">
+                <i class="fa-solid fa-check text-rbgreen mt-1 shrink-0"></i>
+                <span><strong>Stálé dopravní značky</strong> se upevňují na sloupky, budovy nebo jiné konstrukce pevně spojené se zemí.</span>
+              </li>
+              <li class="flex gap-2.5">
+                <i class="fa-solid fa-check text-rbgreen mt-1 shrink-0"></i>
+                <span><strong>Přenosné dopravní značky:</strong> červené a bílé pruhy na sloupku (stojánku) mají šířku <strong>100 až 200 mm</strong> a retroreflexní provedení.</span>
+              </li>
+              <li class="flex gap-2.5">
+                <i class="fa-solid fa-check text-rbgreen mt-1 shrink-0"></i>
+                <span><strong>Proměnné dopravní značky</strong> jsou značky, jejichž provedení se může měnit. Barevné provedení může být odlišné od stálých značek – podklad je <strong>tmavý</strong> a nápisy, symboly a ohraničení <strong>světlé</strong>.</span>
+              </li>
+              <li class="flex gap-2.5 p-3 rounded-xl bg-red-50 border border-red-100 text-slate-800">
+                <i class="fa-solid fa-triangle-exclamation text-rbred mt-1 shrink-0"></i>
+                <span>Pro zdůraznění významu lze svislou značku umístit na <strong>retroreflexním žlutozeleném fluorescenčním podkladu</strong>. Takový podklad <strong class="text-rbred">nelze použít v kombinaci se světelnými signály</strong>.</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- § 2 -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs print-break-inside">
+            <div class="flex items-center gap-3 mb-4">
+              <span class="px-3 py-1 rounded-lg bg-rblight text-rbblue font-extrabold text-sm">§ 2</span>
+              <h3 class="text-lg font-bold text-slate-900">Umístění svislých dopravních značek</h3>
+            </div>
+            <ul class="space-y-3 text-sm text-slate-700 leading-relaxed">
+              <li class="flex gap-2.5">
+                <i class="fa-solid fa-check text-rbgreen mt-1 shrink-0"></i>
+                <span>Umísťují se tak, aby byly pro účastníky provozu včas a z dostatečné vzdálenosti viditelné – při <strong>pravém okraji</strong> pozemní komunikace nebo <strong>nad vozovkou</strong> (lze zopakovat i vlevo).</span>
+              </li>
+              <li class="flex gap-2.5">
+                <i class="fa-solid fa-check text-rbgreen mt-1 shrink-0"></i>
+                <span>Značky „Stezka pro chodce“, „Konec stezky pro chodce“ atd. a zónové značky (konec zóny) lze vhodně umístit pouze při levé straně na rub jiné uvedené značky.</span>
+              </li>
+              <li class="flex gap-2.5">
+                <i class="fa-solid fa-check text-rbgreen mt-1 shrink-0"></i>
+                <span>Značky upravující <strong>zastavení nebo stání</strong> se umísťují při tom okraji vozovky nebo pozemní komunikace, k němuž se vztahují.</span>
+              </li>
+              <li class="flex gap-2.5">
+                <i class="fa-solid fa-check text-rbgreen mt-1 shrink-0"></i>
+                <span><strong>Předběžná značka:</strong> při nutnosti upozornit předem se doplní dodatkovou tabulkou „Vzdálenost“ (nebo „Směrová šipka“ pro odbočující komunikaci).</span>
+              </li>
+              <li class="flex gap-2.5">
+                <i class="fa-solid fa-ban text-rbred mt-1 shrink-0"></i>
+                <span>Na dopravních značkách, jejich sloupcích ani konstrukcích <strong>nesmí být umístěno nic</strong>, co nesouvisí s dopravní značkou, zařízením nebo dopravními informacemi.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- § 3 -->
+        <div class="mt-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs print-break-inside">
+          <div class="flex items-center gap-3 mb-4">
+            <span class="px-3 py-1 rounded-lg bg-rblight text-rbblue font-extrabold text-sm">§ 3</span>
+            <h3 class="text-lg font-bold text-slate-900">Platnost svislých dopravních značek</h3>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-700 leading-relaxed">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+              <h4 class="font-bold text-slate-900 mb-1.5">Rozsah platnosti</h4>
+              <p>Značka vedle komunikace platí pro <strong>celou pozemní komunikaci</strong> v daném směru jízdy (kromě značek upravujících zastavení/stání – jen pro danou stranu). Značka nad vozovkou platí pro celou vozovku, zákazová/příkazová nad jízdním pruhem pak <strong>jen pro tento jízdní pruh</strong>.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+              <h4 class="font-bold text-slate-900 mb-1.5">Ukončení zákazu, omezení nebo příkazu</h4>
+              <p>Platnost je ukončena <strong>nejbližší křižovatkou</strong> nebo příslušnou ukončující dopravní značkou. Značky upravující přednost platí pro nejbližší křižovatku. Zónová značka končí značkou konce zóny.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200">
+              <h4 class="font-bold text-rbgreen mb-1.5"><i class="fa-solid fa-truck-moving mr-1.5"></i>Pohyblivé pracoviště (100 m)</h4>
+              <p>Platnost přenosné značky umístěné na vozidle označujícím pohyblivé pracoviště končí <strong>100 m ve směru jízdy</strong> za tímto vozidlem (nebo za posledním vozidlem skupiny).</p>
+            </div>
+            <div class="p-4 rounded-xl bg-rblight/70 border border-sky-200">
+              <h4 class="font-bold text-rbblue mb-1.5"><i class="fa-solid fa-square-parking mr-1.5"></i>Parkoviště (5 m) a přerušení</h4>
+              <p>Platnost informativních značek označujících parkoviště končí <strong>5 m před hranicí nejbližší křižovatky</strong> (není-li určeno jinak vodorovným značením). Vjezd na místa mimo pozemní komunikace nebo výjezd z nich platnost <strong>přerušuje</strong>.</p>
+            </div>
+          </div>
+          <div class="mt-4 p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-slate-800">
+            <h4 class="font-bold text-rbred mb-1"><i class="fa-solid fa-triangle-exclamation mr-1.5"></i>Přechodná neplatnost dopravní značky</h4>
+            <p>Vyjadřuje se <strong>a) škrtnutím oranžovo-černým pruhem (pruhy) nebo překrytím červeným křížem</strong> – tímto způsobem však <strong>NESMÍ</strong> být vyjádřena neplatnost svislé dopravní značky upravující přednost! nebo <strong>b) zakrytím či demontáží</strong> činné plochy značky.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- KAPITOLA 2: Výstražné značky (A) -->
+      <section id="ch-2" class="chapter-section" data-title="Výstražné značky (A)">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-rbblue">Výstražné značky (A)</h2>
+            <span class="px-3 py-1 rounded-full bg-red-100 text-rbred text-xs font-bold">Příloha č. 1 vyhl. č. 294/2015 Sb.</span>
+          </div>
+          <p class="text-slate-700 leading-relaxed mb-6">
+            Výstražné značky se zpravidla umísťují před označovaným místem:
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+            <div class="p-4 rounded-2xl bg-red-50 border border-red-100 flex items-center gap-4">
+              <div class="text-2xl sm:text-3xl font-extrabold text-rbred whitespace-nowrap">100–250 m</div>
+              <div class="text-sm text-slate-700">vzdálenost <strong>mimo obec</strong></div>
+            </div>
+            <div class="p-4 rounded-2xl bg-rblight border border-sky-200 flex items-center gap-4">
+              <div class="text-2xl sm:text-3xl font-extrabold text-rbblue whitespace-nowrap">50–100 m</div>
+              <div class="text-sm text-slate-700">vzdálenost <strong>v obci</strong></div>
+            </div>
+          </div>
+          <p class="text-sm text-slate-600 mb-6 bg-slate-50 p-4 rounded-xl border border-slate-100">
+            Není-li možné z vážných důvodů stanovené rozmezí vzdálenosti dodržet, doplní se výstražná dopravní značka o dodatkovou tabulku <strong>„Vzdálenost“ (E 3a)</strong> s udáním skutečné vzdálenosti k označovanému místu. Na stezce pro cyklisty a stezce pro chodce a cyklisty lze tuto vzdálenost zkrátit.
+          </p>
+
+          <h3 class="text-lg font-bold text-slate-900 mb-3 border-b pb-2">Jednotlivé výstražné značky (A 1a až A 34 – kompletní sada SVG)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-8" data-gallery>
+            <figure class="sign-card" data-src="img/A1a.svg" data-caption="A 1a – Zatáčka vpravo"></figure>
+            <figure class="sign-card" data-src="img/A1b.svg" data-caption="A 1b – Zatáčka vlevo"></figure>
+            <figure class="sign-card" data-src="img/A2a.svg" data-caption="A 2a – Dvojitá zatáčka, první vpravo"></figure>
+            <figure class="sign-card" data-src="img/A2b.svg" data-caption="A 2b – Dvojitá zatáčka, první vlevo"></figure>
+            <figure class="sign-card" data-src="img/A3.svg" data-caption="A 3 – Křižovatka"></figure>
+            <figure class="sign-card" data-src="img/A4.svg" data-caption="A 4 – Křižovatka s kruhovým objezdem"></figure>
+            <figure class="sign-card" data-src="img/A5a.svg" data-caption="A 5a – Nebezpečné klesání"></figure>
+            <figure class="sign-card" data-src="img/A5b.svg" data-caption="A 5b – Nebezpečné stoupání"></figure>
+            <figure class="sign-card" data-src="img/A6a.svg" data-caption="A 6a – Zúžená vozovka z obou stran"></figure>
+            <figure class="sign-card" data-src="img/A6b.svg" data-caption="A 6b – Zúžená vozovka z jedné strany"></figure>
+            <figure class="sign-card" data-src="img/A7a.svg" data-caption="A 7a – Nerovnost vozovky"></figure>
+            <figure class="sign-card" data-src="img/A7b.svg" data-caption="A 7b – Zpomalovací práh"></figure>
+            <figure class="sign-card" data-src="img/A8.svg" data-caption="A 8 – Nebezpečí smyku"></figure>
+            <figure class="sign-card" data-src="img/A9.svg" data-caption="A 9 – Provoz v obou směrech"></figure>
+            <figure class="sign-card" data-src="img/A10.svg" data-caption="A 10 – Světelné signály"></figure>
+            <figure class="sign-card" data-src="img/A11.svg" data-caption="A 11 – Přechod pro chodce"></figure>
+            <figure class="sign-card" data-src="img/A12a.svg" data-caption="A 12a – Chodci"></figure>
+            <figure class="sign-card" data-src="img/A12b.svg" data-caption="A 12b – Děti"></figure>
+            <figure class="sign-card" data-src="img/A12c.svg" data-caption="A 12c – Osoby na osobních přepravnících"></figure>
+            <figure class="sign-card" data-src="img/A13.svg" data-caption="A 13 – Zvířata"></figure>
+            <figure class="sign-card" data-src="img/A14.svg" data-caption="A 14 – Zvěř"></figure>
+            <figure class="sign-card" data-src="img/A15.svg" data-caption="A 15 – Práce na silnici"></figure>
+            <figure class="sign-card" data-src="img/A16.svg" data-caption="A 16 – Boční vítr"></figure>
+            <figure class="sign-card" data-src="img/A17.svg" data-caption="A 17 – Odlétající štěrk"></figure>
+            <figure class="sign-card" data-src="img/A18.svg" data-caption="A 18 – Kamení na vozovce"></figure>
+            <figure class="sign-card" data-src="img/A19.svg" data-caption="A 19 – Cyklisté"></figure>
+            <figure class="sign-card" data-src="img/A20.svg" data-caption="A 20 – Letadla"></figure>
+            <figure class="sign-card" data-src="img/A21.svg" data-caption="A 21 – Tunel"></figure>
+            <figure class="sign-card" data-src="img/A22.svg" data-caption="A 22 – Jiné nebezpečí"></figure>
+            <figure class="sign-card" data-src="img/A23.svg" data-caption="A 23 – Kolona"></figure>
+            <figure class="sign-card" data-src="img/A24.svg" data-caption="A 24 – Náledí"></figure>
+            <figure class="sign-card" data-src="img/A25.svg" data-caption="A 25 – Tramvaj"></figure>
+            <figure class="sign-card" data-src="img/A26.svg" data-caption="A 26 – Mlha"></figure>
+            <figure class="sign-card" data-src="img/A27.svg" data-caption="A 27 – Nehoda"></figure>
+            <figure class="sign-card" data-src="img/A28.svg" data-caption="A 28 – Nebezpečná krajnice"></figure>
+            <figure class="sign-card" data-src="img/A29.svg" data-caption="A 29 – Železniční přejezd se závorami"></figure>
+            <figure class="sign-card" data-src="img/A30.svg" data-caption="A 30 – Železniční přejezd bez závor"></figure>
+            <figure class="sign-card" data-src="img/A31a.svg" data-caption="A 31a – Návěstní deska (240 m)"></figure>
+            <figure class="sign-card" data-src="img/A31b.svg" data-caption="A 31b – Návěstní deska (160 m)"></figure>
+            <figure class="sign-card" data-src="img/A31c.svg" data-caption="A 31c – Návěstní deska (80 m)"></figure>
+            <figure class="sign-card" data-src="img/A32a.svg" data-caption="A 32a – Výstražný kříž pro železniční přejezd jednokolejný"></figure>
+            <figure class="sign-card" data-src="img/A32b.svg" data-caption="A 32b – Výstražný kříž pro železniční přejezd vícekolejný"></figure>
+            <figure class="sign-card" data-src="img/A33.svg" data-caption="A 33 – Pohyblivý most"></figure>
+            <figure class="sign-card" data-src="img/A34.svg" data-caption="A 34 – Nábřeží"></figure>
+          </div>
+
+          <h3 class="text-lg font-bold text-slate-900 mb-3 border-b pb-2">Přehledové tabule</h3>
+          <div class="grid grid-cols-1 gap-6" data-gallery>
+            <figure class="sign-card" data-src="img/vystrazne_1.png" data-caption="Výstražné značky – část 1 (A 1a až A 17)"></figure>
+            <figure class="sign-card" data-src="img/vystrazne_2.png" data-caption="Výstražné značky – část 2 (A 18 až A 34)"></figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- KAPITOLA 3: Značky upravující přednost (P) -->
+      <section id="ch-3" class="chapter-section" data-title="Značky upravující přednost (P)">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-rbblue">Značky upravující přednost (P)</h2>
+            <span class="px-3 py-1 rounded-full bg-rblight text-rbblue text-xs font-bold">Příloha č. 2 vyhl. č. 294/2015 Sb.</span>
+          </div>
+          <p class="text-slate-700 leading-relaxed mb-6">
+            Značky upravující přednost <strong>„Křižovatka s vedlejší pozemní komunikací“ (P 1)</strong>, <strong>„Hlavní pozemní komunikace“ (P 2)</strong>, <strong>„Konec hlavní pozemní komunikace“ (P 3)</strong>, <strong>„Dej přednost v jízdě!“ (P 4)</strong>, <strong>„Dej přednost v jízdě tramvaji!“ (P 5)</strong> a <strong>„Stůj, dej přednost v jízdě!“ (P 6)</strong> platí pro nejbližší křižovatku. Značky <strong>P 7</strong> a <strong>P 8</strong> upravují přednost při zúžené vozovce.
+          </p>
+          <div class="grid grid-cols-1 gap-6" data-gallery>
+            <figure class="sign-card" data-src="img/prednost.png" data-caption="Značky upravující přednost (P 1 až P 8)"></figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- KAPITOLA 4: Zákazové značky (B) -->
+      <section id="ch-4" class="chapter-section" data-title="Zákazové značky (B)">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-rbblue">Zákazové značky (B)</h2>
+            <span class="px-3 py-1 rounded-full bg-red-100 text-rbred text-xs font-bold">Příloha č. 3 vyhl. č. 294/2015 Sb.</span>
+          </div>
+          <p class="text-slate-700 leading-relaxed mb-6">
+            Zákazové značky se umísťují u místa, odkud zákaz nebo omezení platí, popřípadě kde končí. Značku lze pro zdůraznění opakovat i v průběhu platnosti zákazu nebo omezení. Provedení, význam, popřípadě užití zákazových značek je uvedeno v <strong>příloze č. 3</strong> vyhlášky č. 294/2015 Sb.
+          </p>
+          <div class="grid grid-cols-1 gap-6" data-gallery>
+            <figure class="sign-card" data-src="img/zakazove_1.png" data-caption="Zákazové značky – část 1 (B 1 až B 16)"></figure>
+            <figure class="sign-card" data-src="img/zakazove_2.png" data-caption="Zákazové značky – část 2 (B 17 až B 27)"></figure>
+            <figure class="sign-card" data-src="img/zakazove_3.png" data-caption="Zákazové značky – část 3 (B 28 až B 34)"></figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- KAPITOLA 5: Příkazové značky (C) -->
+      <section id="ch-5" class="chapter-section" data-title="Příkazové značky (C)">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-rbblue">Příkazové značky (C)</h2>
+            <span class="px-3 py-1 rounded-full bg-rblight text-rbblue text-xs font-bold">Příloha č. 4 vyhl. č. 294/2015 Sb.</span>
+          </div>
+          <p class="text-slate-700 leading-relaxed mb-6">
+            Příkazové značky se umísťují u místa, kde příkaz začíná, popřípadě končí. Provedení, význam, popřípadě užití příkazových značek je uvedeno v <strong>příloze č. 4</strong> vyhlášky č. 294/2015 Sb.
+          </p>
+          <div class="grid grid-cols-1 gap-6" data-gallery>
+            <figure class="sign-card" data-src="img/prikazove_1.png" data-caption="Příkazové značky – část 1 (C 1 až C 6b)"></figure>
+            <figure class="sign-card" data-src="img/prikazove_2.png" data-caption="Příkazové značky – část 2 (C 7a až C 15b)"></figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- KAPITOLA 6: Informativní značky (IZ, IP, IS, IJ) -->
+      <section id="ch-6" class="chapter-section" data-title="Informativní značky (IZ, IP, IS, IJ)">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-rbblue">Informativní značky (IZ, IP, IS, IJ)</h2>
+            <span class="px-3 py-1 rounded-full bg-rblight text-rbblue text-xs font-bold">Příloha č. 5 vyhl. č. 294/2015 Sb.</span>
+          </div>
+          <p class="text-slate-700 leading-relaxed mb-4">
+            Informativní značky se rozdělují na <strong>zónové (IZ)</strong>, <strong>provozní (IP)</strong>, <strong>směrové (IS)</strong> a <strong>jiné (IJ)</strong>. Zónové značky označují začátek nebo konec oblasti, ve které platí příslušná ustanovení pravidel provozu.
+          </p>
+          <div class="flex flex-wrap gap-3 mb-6 text-xs font-bold">
+            <span class="px-3 py-1.5 rounded-lg bg-rbgreen text-white">Zelený podklad: Dálnice</span>
+            <span class="px-3 py-1.5 rounded-lg bg-rbblue text-white">Modrý / bílý podklad: Ostatní komunikace</span>
+          </div>
+
+          <h3 class="text-lg font-bold text-slate-900 mt-6 mb-3 border-b pb-2">Zónové (IZ)</h3>
+          <div class="grid grid-cols-1 gap-6 mb-8" data-gallery>
+            <figure class="sign-card" data-src="img/iz.png" data-caption="Informativní značky zónové (IZ 1a až IZ 9b)"></figure>
+          </div>
+
+          <h3 class="text-lg font-bold text-slate-900 mt-6 mb-3 border-b pb-2">Provozní (IP)</h3>
+          <div class="grid grid-cols-1 gap-6 mb-8" data-gallery>
+            <figure class="sign-card" data-src="img/ip_1.png" data-caption="Informativní značky provozní – část 1 (IP 1 až IP 11e)"></figure>
+            <figure class="sign-card" data-src="img/ip_2.png" data-caption="Informativní značky provozní – část 2 (IP 11f až IP 20a)"></figure>
+            <figure class="sign-card" data-src="img/ip_3.png" data-caption="Informativní značky provozní – část 3 (IP 20b až IP 32)"></figure>
+          </div>
+
+          <h3 class="text-lg font-bold text-slate-900 mt-6 mb-3 border-b pb-2">Směrové (IS)</h3>
+          <div class="grid grid-cols-1 gap-6 mb-8" data-gallery>
+            <figure class="sign-card" data-src="img/is_1.png" data-caption="Informativní značky směrové – část 1 (IS 1 až IS 6f)"></figure>
+            <figure class="sign-card" data-src="img/is_2.png" data-caption="Informativní značky směrové – část 2 (IS 6g až IS 10b)"></figure>
+            <figure class="sign-card" data-src="img/is_3.png" data-caption="Informativní značky směrové – část 3 (IS 10c až IS 18b)"></figure>
+            <figure class="sign-card" data-src="img/is_4.png" data-caption="Informativní značky směrové – část 4 (IS 19 až IS 24c)"></figure>
+          </div>
+
+          <h3 class="text-lg font-bold text-slate-900 mt-6 mb-3 border-b pb-2">Jiné (IJ)</h3>
+          <div class="grid grid-cols-1 gap-6" data-gallery>
+            <figure class="sign-card" data-src="img/ij_1.png" data-caption="Informativní značky jiné – část 1 (IJ 1 až IJ 11b)"></figure>
+            <figure class="sign-card" data-src="img/ij_2.png" data-caption="Informativní značky jiné – část 2 (IJ 12 až IJ 18c)"></figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- KAPITOLA 7: Dodatkové tabulky (E) a Určené symboly -->
+      <section id="ch-7" class="chapter-section" data-title="Dodatkové tabulky (E) a symboly">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-rbblue mb-6">Dodatkové tabulky (E) a Určené symboly</h2>
+
+          <h3 class="text-lg font-bold text-slate-900 mb-3 border-b pb-2">Dodatkové tabulky (E)</h3>
+          <div class="grid grid-cols-1 gap-6 mb-8" data-gallery>
+            <figure class="sign-card" data-src="img/dodatkove_1.png" data-caption="Dodatkové tabulky – část 1 (E 1 až E 11e)"></figure>
+            <figure class="sign-card" data-src="img/dodatkove_2.png" data-caption="Dodatkové tabulky – část 2 (E 11f až E 17)"></figure>
+          </div>
+
+          <h3 class="text-lg font-bold text-slate-900 mb-3 border-b pb-2">Určené symboly</h3>
+          <div class="grid grid-cols-1 gap-6" data-gallery>
+            <figure class="sign-card" data-src="img/symboly_1.png" data-caption="Určené symboly – kulturní a turistické piktogramy (101–126)"></figure>
+            <figure class="sign-card" data-src="img/symboly_2.png" data-caption="Určené symboly – druhy vozidel a skupiny chodců (201–228)"></figure>
+            <figure class="sign-card" data-src="img/symboly_3.png" data-caption="Určené symboly – jiné cíle a ostatní symboly (301–406)"></figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- KAPITOLA 8: Vodorovné dopravní značení (V) -->
+      <section id="ch-8" class="chapter-section" data-title="Vodorovné značení (V)">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-rbblue">Vodorovné dopravní značení (V)</h2>
+            <span class="px-3 py-1 rounded-full bg-rblight text-rbblue text-xs font-bold">§ 11–12 • Příloha č. 8</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 text-sm text-slate-700 leading-relaxed">
+            <div class="p-4 rounded-xl bg-amber-50 border border-amber-200">
+              <h3 class="font-bold text-slate-900 mb-1">§ 11 Obecná ustanovení</h3>
+              <p>Vodorovné dopravní značky se vyznačují na vozovku nebo jinou zpevněnou část komunikace. <strong>Přechodné</strong> vodorovné dopravní značky jsou provedeny <strong>žlutou nebo oranžovou barvou</strong> (případně obrysem). Dočasná neplatnost se vyznačuje přeškrtnutím žlutými nebo oranžovými čarami.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <h3 class="font-bold text-slate-900 mb-1">§ 12 Rozdělení</h3>
+              <p>Podélné čáry, příčné čáry, šipky, označení stání a parkovišť, označení zastávek a zákazů zastavení a stání, ostatní vodorovné dopravní značky.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 gap-6" data-gallery>
+            <figure class="sign-card" data-src="img/vodorovne_1.png" data-caption="Vodorovné značení – podélné a příčné čáry (V 1a až V 8c)"></figure>
+            <figure class="sign-card" data-src="img/vodorovne_2.png" data-caption="Vodorovné značení – šipky a označení stání (V 9a až V 10g)"></figure>
+            <figure class="sign-card" data-src="img/vodorovne_3.png" data-caption="Vodorovné značení – zastávky a zákazy zastavení/stání (V 11a až V 12d)"></figure>
+            <figure class="sign-card" data-src="img/vodorovne_4.png" data-caption="Vodorovné značení – ostatní vodorovné značky (V 12e až V 20)"></figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- KAPITOLA 9: Světelné signály (S) -->
+      <section id="ch-9" class="chapter-section" data-title="Světelné signály (S)">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-rbblue mb-4">Světelné signály (S)</h2>
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 mb-6 flex items-start gap-3">
+            <i class="fa-solid fa-circle-check text-rbgreen text-lg mt-0.5 shrink-0"></i>
+            <div class="text-sm text-slate-800">
+              <div class="font-bold text-rbgreen mb-1">Opravené legislativní označení základního světelného signálu:</div>
+              <div class="flex flex-wrap gap-3 mt-1">
+                <span class="px-2.5 py-1 rounded-md bg-white border border-red-200 font-bold text-rbred">S 1a „Stůj!“ (červené světlo)</span>
+                <span class="px-2.5 py-1 rounded-md bg-white border border-amber-200 font-bold text-amber-600">S 1b „Pozor!“ (žluté světlo)</span>
+                <span class="px-2.5 py-1 rounded-md bg-white border border-emerald-200 font-bold text-rbgreen">S 1c „Volno“ (zelené světlo)</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 gap-6" data-gallery>
+            <figure class="sign-card" data-src="img/svetelne_1.png" data-caption="Světelné signály – část 1 (S 1a až S 8e)"></figure>
+            <figure class="sign-card" data-src="img/svetelne_2.png" data-caption="Světelné signály – část 2 (S 9a až S 15g)"></figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- KAPITOLA 10: Akustické signály -->
+      <section id="ch-10" class="chapter-section" data-title="Akustické signály">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-rbblue mb-4">Akustické signály</h2>
+          <p class="text-slate-700 leading-relaxed mb-6">
+            Akustické signály informují osoby se zrakovým postižením o aktuálním světelném signálu na křižovatkách a přechodech pro chodce řízených světelnými signály. V místech křížení dráhy s pozemní komunikací informují o aktuálním světelném signálu dvou vedle sebe umístěných střídavě přerušovaných červených světel.
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div class="p-5 rounded-2xl bg-rblight border border-sky-200 text-center">
+              <div class="text-3xl font-extrabold text-rbblue mb-1">450–550 Hz</div>
+              <div class="text-xs font-semibold text-slate-600">frekvence tikání / tónů na přechodech</div>
+            </div>
+            <div class="p-5 rounded-2xl bg-red-50 border border-red-200 text-center">
+              <div class="text-3xl font-extrabold text-rbred mb-1">1,5 Hz</div>
+              <div class="text-xs font-semibold text-slate-600">„Stůj!“ / červená (1,5 tepů/s)</div>
+            </div>
+            <div class="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+              <div class="text-3xl font-extrabold text-rbgreen mb-1">8 Hz</div>
+              <div class="text-xs font-semibold text-slate-600">„Volno“ / zelená (8 tepů/s)</div>
+            </div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700">
+            <i class="fa-solid fa-train text-rbblue mr-2"></i>
+            Na světelném přejezdovém zabezpečovacím zařízení (železniční přejezd) je zvuk akustického signálu <strong>o oktávu vyšší</strong>.
+          </div>
+        </div>
+      </section>
+
+      <!-- KAPITOLA 11: Dopravní zařízení (Z), ZPI a Výstražné oděvy -->
+      <section id="ch-11" class="chapter-section" data-title="Dopravní zařízení (Z), ZPI, oděvy">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-rbblue">Dopravní zařízení (Z), ZPI a výstražné oděvy</h2>
+            <span class="px-3 py-1 rounded-full bg-rblight text-rbblue text-xs font-bold">Příloha č. 10 vyhl. č. 294/2015 Sb.</span>
+          </div>
+          <p class="text-slate-700 leading-relaxed mb-6">
+            Dopravními zařízeními jsou zařízení uvedená v příloze č. 10, <strong>odrazky</strong> (v barvě <span class="font-bold text-orange-600">oranžové vpravo</span> a v barvě <span class="font-bold text-slate-700">bílé vlevo</span> ve směru jízdy), odrazové zrcadlo, zábradlí, svodidla, vodicí stěna, vodicí práh, vodicí obrubník a dopravně bezpečnostní zařízení (např. tlumiče nárazu). Pro umísťování se použijí ustanovení o svislých značkách.
+          </p>
+          <div class="grid grid-cols-1 gap-6" data-gallery>
+            <figure class="sign-card" data-src="img/zarizeni_1.png" data-caption="Dopravní zařízení – část 1 (Z 1 až Z 6b)"></figure>
+            <figure class="sign-card" data-src="img/zarizeni_2.png" data-caption="Dopravní zařízení – část 2 (Z 7 až Z 12)"></figure>
+            <figure class="sign-card" data-src="img/zpi_odevy.png" data-caption="Zařízení pro provozní informace (ZPI) a příklady výstražných oděvů"></figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- KAPITOLA 12: Speciální označení vozidel (O) -->
+      <section id="ch-12" class="chapter-section" data-title="Speciální označení vozidel (O)">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-rbblue mb-4">Speciální označení vozidel (O)</h2>
+          <p class="text-slate-700 leading-relaxed mb-6">
+            Přehled speciálního označení vozidel a osob dle vyhlášky č. 294/2015 Sb. (O 2 sluchově postižený řidič, O 3 začátečník, O 4 autobus přepravující děti, O 5a/b lékař a domácí zdravotní péče, O 6 zádržný systém M2/M3, O 7 parkovací průkaz pro ZTP/ZTP-P).
+          </p>
+          <div class="grid grid-cols-1 gap-6" data-gallery>
+            <figure class="sign-card" data-src="img/specialni_oznaceni.png" data-caption="Speciální označení vozidel (O 2 až O 7)"></figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- KAPITOLA 13: Pokyny policisty -->
+      <section id="ch-13" class="chapter-section" data-title="Pokyny policisty při řízení">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-rbblue mb-4">Pokyny policisty při řízení provozu</h2>
+          <p class="text-slate-700 leading-relaxed mb-4">
+            Pokyny policisty při řízení provozu na pozemních komunikacích mají <strong>vždy přednost</strong> před světelnými signály, dopravními značkami i obecnými pravidly silničního provozu.
+          </p>
+          <div class="flex flex-wrap gap-2.5 mb-6 text-sm font-bold">
+            <span class="px-3.5 py-2 rounded-xl bg-red-50 border border-red-200 text-rbred">„Stůj!“</span>
+            <span class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-700">„Pozor!“</span>
+            <span class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-rbgreen">„Volno!“</span>
+            <span class="px-3.5 py-2 rounded-xl bg-rblight border border-sky-200 text-rbblue">„Zrychlit jízdu!“</span>
+            <span class="px-3.5 py-2 rounded-xl bg-rblight border border-sky-200 text-rbblue">„Zpomalit jízdu!“</span>
+          </div>
+          <div class="grid grid-cols-1 gap-6" data-gallery>
+            <figure class="sign-card" data-src="img/pokyny_policisty.png" data-caption="Pokyny policisty při řízení provozu na pozemních komunikacích"></figure>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Patička aplikace -->
+    <footer class="mt-auto border-t border-slate-200 bg-white px-6 py-4 text-center text-xs text-slate-500">
+      RB78 • Ing. Radek Bednář • Dopravní značení dle vyhlášky č. 294/2015 Sb. v aktuálním znění
+    </footer>
+  </main>
+
+  <!-- Modální okno (Lightbox) pro zvětšení obrázku -->
+  <div id="lightbox" class="fixed inset-0 z-[100] hidden bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8" onclick="closeLightbox(event)">
+    <div class="relative max-w-7xl w-full flex flex-col items-center">
+      <button onclick="forceCloseLightbox()" class="absolute -top-12 right-0 text-white/80 hover:text-white text-sm font-semibold flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 transition">
+        <span>Zavřít (ESC)</span>
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+      <img id="lightbox-img" src="" alt="" class="max-h-[82vh] w-auto max-w-full rounded-xl bg-white p-2 shadow-2xl object-contain">
+      <div id="lightbox-caption" class="mt-3 text-white text-sm font-medium text-center"></div>
+    </div>
+  </div>
+
+  <script>
+    // ---- 1. Vykreslení obrázkových karet s elegantním CSS fallbackem ----
+    function initSignCards() {
+      const cards = document.querySelectorAll('.sign-card');
+      cards.forEach(card => {
+        const src = card.getAttribute('data-src');
+        const caption = card.getAttribute('data-caption') || src;
+        card.className = 'sign-card group bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition print-break-inside';
+
+        card.innerHTML = `
+          <div class="relative bg-white min-h-[160px] flex items-center justify-center cursor-zoom-in p-3">
+            <img
+              src="${src}"
+              alt="${caption}"
+              class="max-w-full h-auto rounded-lg transition duration-200 group-hover:scale-[1.01]"
+              loading="lazy"
+            >
+            <div class="fallback-box hidden w-full py-10 px-4 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-center flex flex-col items-center justify-center gap-2">
+              <div class="w-12 h-12 rounded-2xl bg-rblight text-rbblue flex items-center justify-center text-xl">
+                <i class="fa-regular fa-image"></i>
+              </div>
+              <div class="text-sm font-bold text-slate-700">Obrázek zatím nebyl nahrán</div>
+              <div class="text-xs text-slate-500">Vložte soubor: <code class="px-2 py-0.5 rounded bg-white border border-slate-200 font-mono text-rbblue font-semibold">${src}</code></div>
+            </div>
+            <div class="zoom-badge absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-slate-900/70 text-white text-xs font-medium opacity-0 group-hover:opacity-100 transition pointer-events-none">
+              <i class="fa-solid fa-magnifying-glass-plus mr-1"></i> Zvětšit
+            </div>
+          </div>
+          <figcaption class="px-4 py-2.5 bg-slate-100 border-t border-slate-200 text-xs font-semibold text-slate-700 flex items-center justify-between gap-2">
+            <span>${caption}</span>
+            <span class="font-mono text-[11px] text-slate-500">${src}</span>
+          </figcaption>
+        `;
+
+        const img = card.querySelector('img');
+        const fallback = card.querySelector('.fallback-box');
+        const zoomBadge = card.querySelector('.zoom-badge');
+
+        img.addEventListener('error', () => {
+          img.classList.add('hidden');
+          zoomBadge.classList.add('hidden');
+          fallback.classList.remove('hidden');
+          card.querySelector('.relative').classList.remove('cursor-zoom-in');
+        });
+
+        img.addEventListener('click', () => {
+          if (!img.classList.contains('hidden')) {
+            openLightbox(src, caption);
+          }
+        });
+      });
+    }
+
+    // ---- 2. Lightbox (modální okno pro zvětšení) ----
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const lightboxCaption = document.getElementById('lightbox-caption');
+
+    function openLightbox(src, caption) {
+      lightboxImg.src = src;
+      lightboxCaption.textContent = caption;
+      lightbox.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function forceCloseLightbox() {
+      lightbox.classList.add('hidden');
+      lightboxImg.src = '';
+      document.body.style.overflow = '';
+    }
+
+    function closeLightbox(e) {
+      if (e.target === lightbox) {
+        forceCloseLightbox();
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !lightbox.classList.contains('hidden')) {
+        forceCloseLightbox();
+      }
+    });
+
+    // ---- 3. Přepínání kapitol ----
+    const navButtons = Array.from(document.querySelectorAll('.nav-btn'));
+    const chapters = Array.from(document.querySelectorAll('.chapter-section'));
+    const currentBadge = document.getElementById('current-chapter-badge');
+    const currentTitleBar = document.getElementById('current-chapter-title-bar');
+    const prevBtn = document.getElementById('prev-chapter-btn');
+    const nextBtn = document.getElementById('next-chapter-btn');
+
+    let currentIndex = 0;
+
+    function updateNavStyles() {
+      navButtons.forEach((btn, idx) => {
+        if (idx === currentIndex) {
+          btn.classList.add('bg-white', 'text-rbblue', 'shadow-sm', 'font-bold');
+          btn.classList.remove('hover:bg-white/10', 'text-white/90');
+          btn.querySelector('span').classList.remove('bg-white/15');
+          btn.querySelector('span').classList.add('bg-rbblue', 'text-white');
+        } else {
+          btn.classList.remove('bg-white', 'text-rbblue', 'shadow-sm', 'font-bold');
+          btn.classList.add('hover:bg-white/10', 'text-white/90');
+          btn.querySelector('span').classList.add('bg-white/15');
+          btn.querySelector('span').classList.remove('bg-rbblue', 'text-white');
+        }
+      });
+    }
+
+    function showChapter(index) {
+      if (index < 0 || index >= chapters.length) return;
+      currentIndex = index;
+      chapters.forEach((sec, idx) => {
+        sec.classList.toggle('active', idx === index);
+      });
+      currentBadge.textContent = `Kapitola ${index + 1} / ${chapters.length}`;
+      currentTitleBar.textContent = chapters[index].getAttribute('data-title');
+      prevBtn.disabled = index === 0;
+      nextBtn.disabled = index === chapters.length - 1;
+      updateNavStyles();
+      closeMobileSidebar();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    navButtons.forEach((btn, idx) => {
+      btn.addEventListener('click', () => {
+        if (searchInput.value.trim() !== '') {
+          clearSearch();
+        }
+        showChapter(idx);
+      });
+    });
+
+    prevBtn.addEventListener('click', () => showChapter(currentIndex - 1));
+    nextBtn.addEventListener('click', () => showChapter(currentIndex + 1));
+
+    // ---- 4. Mobilní sidebar ----
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebar-overlay');
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const closeSidebarBtn = document.getElementById('close-sidebar-btn');
+
+    function openMobileSidebar() {
+      sidebar.classList.remove('-translate-x-full');
+      overlay.classList.remove('hidden');
+    }
+
+    function closeMobileSidebar() {
+      sidebar.classList.add('-translate-x-full');
+      overlay.classList.add('hidden');
+    }
+
+    mobileMenuBtn.addEventListener('click', openMobileSidebar);
+    closeSidebarBtn.addEventListener('click', closeMobileSidebar);
+    overlay.addEventListener('click', closeMobileSidebar);
+
+    // ---- 5. Živé vyhledávání ----
+    const searchInput = document.getElementById('search-input');
+    const clearSearchBtn = document.getElementById('clear-search-btn');
+    const searchStats = document.getElementById('search-stats');
+    const searchBanner = document.getElementById('search-results-banner');
+    const searchQueryLabel = document.getElementById('search-query-label');
+    const resetSearchBannerBtn = document.getElementById('reset-search-banner-btn');
+
+    function clearSearch() {
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      searchStats.classList.add('hidden');
+      searchBanner.classList.add('hidden');
+      navButtons.forEach(btn => btn.classList.remove('opacity-40'));
+      showChapter(currentIndex);
+    }
+
+    function handleSearch() {
+      const q = searchInput.value.trim().toLowerCase();
+      clearSearchBtn.classList.toggle('hidden', q === '');
+
+      if (q === '') {
+        clearSearch();
+        return;
+      }
+
+      searchBanner.classList.remove('hidden');
+      searchQueryLabel.textContent = searchInput.value.trim();
+
+      let matchCount = 0;
+      chapters.forEach((sec, idx) => {
+        const textContent = sec.innerText.toLowerCase();
+        const captions = Array.from(sec.querySelectorAll('.sign-card')).map(c => (c.getAttribute('data-caption') || '').toLowerCase()).join(' ');
+        const matched = textContent.includes(q) || captions.includes(q);
+        sec.classList.toggle('active', matched);
+        navButtons[idx].classList.toggle('opacity-40', !matched);
+        if (matched) matchCount++;
+      });
+
+      searchStats.classList.remove('hidden');
+      searchStats.textContent = matchCount === 0
+        ? 'Nenalezena žádná kapitola.'
+        : `Nalezeno v ${matchCount} ${matchCount === 1 ? 'kapitole' : (matchCount < 5 ? 'kapitolách' : 'kapitolách')}.`;
+    }
+
+    searchInput.addEventListener('input', handleSearch);
+    clearSearchBtn.addEventListener('click', clearSearch);
+    resetSearchBannerBtn.addEventListener('click', clearSearch);
+
+    // Inicializace při načtení
+    initSignCards();
+    showChapter(0);
+  </script>
+</body>
+</html>
